@@ -178,11 +178,29 @@
             .admin-grid { grid-template-columns: 1fr; }
             .stats { grid-template-columns: repeat(2, 1fr); }
         }
+        .tab-nav { display: flex; gap: 1rem; margin-bottom: 2rem; flex-wrap: wrap; }
+        .tab-btn { background: rgba(255,255,255,0.25); color: white; border: 2px solid rgba(255,255,255,0.5); padding: 0.75rem 1.75rem; border-radius: 30px; cursor: pointer; font-weight: bold; font-size: 1rem; width: auto; margin-top: 0; transition: all 0.2s; }
+        .tab-btn.active, .tab-btn:hover { background: white; color: #00796b; border-color: white; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .client-card { background: #f8f9fa; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; border-left: 5px solid #a78bfa; cursor: pointer; transition: box-shadow 0.2s; }
+        .client-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.1); }
+        .client-name { font-weight: bold; font-size: 1.1rem; color: #7c3aed; }
+        .client-meta { color: #666; font-size: 0.9rem; margin-top: 0.3rem; }
+        .badge { display: inline-block; background: #7c3aed; color: white; font-size: 0.75rem; padding: 2px 8px; border-radius: 20px; margin-left: 0.5rem; vertical-align: middle; }
+        .purple-btn { background: #7c3aed; }
+        .purple-btn:hover { background: #5b21b6; }
     </style>
 </head>
 <body>
     <div class="container">
         <h1>🐕 Admin Dashboard</h1>
+        <div class="tab-nav">
+            <button class="tab-btn active" onclick="showTab('dashboard')">📊 Dashboard</button>
+            <button class="tab-btn" onclick="showTab('clients')">👥 Client Directory</button>
+        </div>
+
+        <div id="tab-dashboard" class="tab-content active">
         <div class="stats">
             <div class="stat-card">
                 <div class="stat-number" id="totalBookings">0</div>
@@ -291,6 +309,76 @@
                 <div class="blocked-list" id="blockedList">Loading...</div>
             </div>
         </div>
+        </div><!-- end tab-dashboard -->
+
+        <!-- CLIENT DIRECTORY TAB -->
+        <div id="tab-clients" class="tab-content">
+            <div class="admin-grid">
+                <div class="admin-card">
+                    <h2>👥 Client Directory</h2>
+                    <div style="margin-bottom:1rem;">
+                        <input type="text" id="clientSearch" placeholder="Search clients by name, dog, or phone..." onkeyup="filterClients()" style="margin-bottom:0.5rem;">
+                    </div>
+                    <div id="clientList" style="max-height:600px;overflow-y:auto;">Loading...</div>
+                </div>
+                <div class="admin-card">
+                    <h2>➕ Add / Manual Booking</h2>
+                    <p style="color:#666;margin-bottom:1rem;">Record a booking made by phone or in person, or add a new client.</p>
+                    <div style="background:#f8f9fa;padding:1.5rem;border-radius:12px;">
+                        <div class="form-group"><label>Owner Name *</label><input type="text" id="mb_ownerName" placeholder="Jane Smith"></div>
+                        <div class="form-row">
+                            <div class="form-group"><label>Phone *</label><input type="text" id="mb_phone" placeholder="336-555-0000"></div>
+                            <div class="form-group"><label>Email</label><input type="text" id="mb_email" placeholder="jane@email.com"></div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group"><label>Dog Name *</label><input type="text" id="mb_dogName" placeholder="Buddy"></div>
+                            <div class="form-group"><label>Breed</label><input type="text" id="mb_breed" placeholder="Golden Retriever"></div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group"><label>Size</label>
+                                <select id="mb_size">
+                                    <option value="xs">XS (under 10 lbs)</option>
+                                    <option value="small">Small (10-30 lbs)</option>
+                                    <option value="medium" selected>Medium (30-50 lbs)</option>
+                                    <option value="large">Large (50-80 lbs)</option>
+                                    <option value="xlarge">XL (80+ lbs)</option>
+                                </select>
+                            </div>
+                            <div class="form-group"><label>First Time?</label>
+                                <select id="mb_firstTime">
+                                    <option value="yes">Yes</option>
+                                    <option value="no">No</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group"><label>Appointment Date</label><input type="date" id="mb_date"></div>
+                            <div class="form-group"><label>Time</label>
+                                <select id="mb_time">
+                                    <option value="">No specific time</option>
+                                    <option value="09:00">9:00 AM</option>
+                                    <option value="10:00">10:00 AM</option>
+                                    <option value="11:00">11:00 AM</option>
+                                    <option value="12:00">12:00 PM</option>
+                                    <option value="13:00">1:00 PM</option>
+                                    <option value="14:00">2:00 PM</option>
+                                    <option value="15:00">3:00 PM</option>
+                                    <option value="16:00">4:00 PM</option>
+                                    <option value="17:00">5:00 PM</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group"><label>Estimated Cost ($)</label><input type="number" id="mb_cost" placeholder="80"></div>
+                            <div class="form-group"><label>Deposit Paid ($)</label><input type="number" id="mb_deposit" placeholder="30"></div>
+                        </div>
+                        <div class="form-group"><label>Notes</label><input type="text" id="mb_notes" placeholder="Any special notes..."></div>
+                        <button class="purple-btn" onclick="saveManualBooking()">💾 Save Booking</button>
+                    </div>
+                </div>
+            </div>
+        </div><!-- end tab-clients -->
+
     </div>
     <script type="module">
         import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
@@ -558,9 +646,158 @@
         window.searchBookings = searchBookings;
         window.clearSearch = clearSearch;
         
+        // ============================================
+        // TAB NAVIGATION
+        // ============================================
+        window.showTab = function(tab) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById('tab-' + tab).classList.add('active');
+            event.target.classList.add('active');
+            if (tab === 'clients') loadClients();
+        };
+
+        // ============================================
+        // AUTO-DELETE OLD BLOCKED DATES (> 1 week old)
+        // ============================================
+        async function cleanOldBlocks() {
+            try {
+                const snap = await getDocs(collection(db, 'blocked-dates'));
+                const oneWeekAgo = new Date();
+                oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
+                const todayStr = new Date().toISOString().split('T')[0];
+                const deletions = [];
+                snap.forEach(d => {
+                    const item = d.data();
+                    // Delete if the blocked date itself is more than 7 days in the past
+                    if (item.date && item.date < todayStr) {
+                        const itemDate = new Date(item.date + 'T00:00:00');
+                        if (itemDate < oneWeekAgo) {
+                            deletions.push(deleteDoc(doc(db, 'blocked-dates', d.id)));
+                        }
+                    }
+                });
+                if (deletions.length > 0) {
+                    await Promise.all(deletions);
+                    console.log('🧹 Auto-cleaned ' + deletions.length + ' old blocked date(s)');
+                }
+            } catch(e) {
+                console.error('Clean old blocks error:', e);
+            }
+        }
+
+        // ============================================
+        // CLIENT DIRECTORY
+        // ============================================
+        let clientsCache = [];
+
+        async function loadClients() {
+            document.getElementById('clientList').innerHTML = 'Loading...';
+            try {
+                const snap = await getDocs(query(collection(db, 'bookings'), orderBy('date', 'desc')));
+                const clientMap = {};
+                snap.forEach(d => {
+                    const b = { id: d.id, ...d.data() };
+                    const key = (b.phone || b.email || '').replace(/\D/g,'');
+                    if (!key) return;
+                    if (!clientMap[key]) {
+                        clientMap[key] = {
+                            ownerName: b.ownerName,
+                            phone: b.phone,
+                            email: b.email,
+                            dogName: b.dogName,
+                            breed: b.breed,
+                            size: b.size,
+                            bookings: []
+                        };
+                    }
+                    clientMap[key].bookings.push(b);
+                });
+                clientsCache = Object.values(clientMap).sort((a,b) => a.ownerName?.localeCompare(b.ownerName));
+                renderClients(clientsCache);
+            } catch(e) {
+                document.getElementById('clientList').innerHTML = '<p style="color:#c62828">Error: ' + e.message + '</p>';
+            }
+        }
+
+        function renderClients(clients) {
+            const el = document.getElementById('clientList');
+            if (!clients.length) {
+                el.innerHTML = '<p style="text-align:center;color:#999;padding:2rem;">No clients found</p>';
+                return;
+            }
+            el.innerHTML = clients.map((c, i) => `
+                <div class="client-card" onclick="toggleClient(${i})">
+                    <div class="client-name">🐾 ${c.ownerName || 'Unknown'} <span class="badge">${c.bookings.length} booking${c.bookings.length !== 1 ? 's' : ''}</span></div>
+                    <div class="client-meta">🐕 ${c.dogName || '?'} (${c.breed || 'Unknown breed'}) &nbsp;|&nbsp; 📱 ${c.phone || 'N/A'} &nbsp;|&nbsp; 📧 ${c.email || 'N/A'}</div>
+                    <div id="client-detail-${i}" style="display:none;margin-top:1rem;border-top:1px solid #ddd;padding-top:1rem;">
+                        <strong>Booking History:</strong>
+                        ${c.bookings.sort((a,b)=>b.date?.localeCompare(a.date)).map(b => `
+                            <div style="background:white;border-radius:8px;padding:0.75rem;margin-top:0.5rem;border-left:3px solid #7c3aed;font-size:0.9rem;">
+                                📅 ${formatDate(b.date)} at ${b.time ? formatTime(b.time) : 'TBD'}
+                                &nbsp;|&nbsp; 💰 $${b.estimatedCost || '?'} (Deposit: $${b.depositAmount || '?'})
+                                ${b.notes ? '<br>📝 ' + b.notes : ''}
+                                ${b.addons && b.addons.length ? '<br>✨ Add-ons: ' + b.addons.join(', ') : ''}
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        window.toggleClient = function(i) {
+            const el = document.getElementById('client-detail-' + i);
+            el.style.display = el.style.display === 'none' ? 'block' : 'none';
+        };
+
+        window.filterClients = function() {
+            const q = document.getElementById('clientSearch').value.toLowerCase();
+            if (!q) { renderClients(clientsCache); return; }
+            renderClients(clientsCache.filter(c =>
+                (c.ownerName + ' ' + c.dogName + ' ' + c.phone + ' ' + c.email + ' ' + c.breed).toLowerCase().includes(q)
+            ));
+        };
+
+        // ============================================
+        // MANUAL BOOKING SAVE
+        // ============================================
+        window.saveManualBooking = async function() {
+            const ownerName = document.getElementById('mb_ownerName').value.trim();
+            const phone = document.getElementById('mb_phone').value.trim();
+            const dogName = document.getElementById('mb_dogName').value.trim();
+            if (!ownerName || !phone || !dogName) return alert('Please fill in Owner Name, Phone, and Dog Name.');
+            try {
+                await addDoc(collection(db, 'bookings'), {
+                    ownerName,
+                    phone,
+                    email: document.getElementById('mb_email').value.trim(),
+                    dogName,
+                    breed: document.getElementById('mb_breed').value.trim(),
+                    size: document.getElementById('mb_size').value,
+                    firstTime: document.getElementById('mb_firstTime').value,
+                    date: document.getElementById('mb_date').value,
+                    time: document.getElementById('mb_time').value,
+                    estimatedCost: document.getElementById('mb_cost').value || '0',
+                    depositAmount: document.getElementById('mb_deposit').value || '0',
+                    notes: document.getElementById('mb_notes').value.trim(),
+                    manualEntry: true,
+                    createdAt: new Date().toISOString()
+                });
+                alert('✅ Booking saved!');
+                ['mb_ownerName','mb_phone','mb_email','mb_dogName','mb_breed','mb_cost','mb_deposit','mb_notes','mb_date'].forEach(id => document.getElementById(id).value = '');
+                document.getElementById('mb_size').value = 'medium';
+                document.getElementById('mb_firstTime').value = 'yes';
+                document.getElementById('mb_time').value = '';
+                loadAllBookings();
+            } catch(e) {
+                alert('Error: ' + e.message);
+            }
+        };
+
         loadBookings();
         loadBlocked();
-        loadAllBookings(); // Load all bookings for search
+        loadAllBookings();
+        cleanOldBlocks(); // Auto-clean old blocks on page load
         setInterval(()=>{loadBookings();loadBlocked();loadAllBookings();}, 60000);
     </script>
 </body>
