@@ -280,29 +280,49 @@
                 </div>
 
                 <div class="block-form">
-                    <h3 style="margin-bottom: 1rem; color: #00796b;">Block Specific Time</h3>
+                    <h3 style="margin-bottom: 1rem; color: #00796b;">Block Time Range</h3>
                     <div class="form-group">
                         <label>Select Date:</label>
                         <input type="date" id="blockTimeDate">
                     </div>
-                    <div class="form-group">
-                        <label>Select Time:</label>
-                        <select id="blockTimeSlot">
-                            <option value="">Choose a time...</option>
-                            <option value="09:00">9:00 AM</option>
-                            <option value="10:00">10:00 AM</option>
-                            <option value="11:00">11:00 AM</option>
-                            <option value="12:00">12:00 PM</option>
-                            <option value="13:00">1:00 PM</option>
-                            <option value="14:00">2:00 PM</option>
-                            <option value="15:00">3:00 PM</option>
-                            <option value="16:00">4:00 PM</option>
-                            <option value="17:00">5:00 PM</option>
-                            <option value="18:00">6:00 PM</option>
-                            <option value="19:00">7:00 PM</option>
-                        </select>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>From:</label>
+                            <select id="blockTimeFrom">
+                                <option value="">Start time...</option>
+                                <option value="09:00">9:00 AM</option>
+                                <option value="10:00">10:00 AM</option>
+                                <option value="11:00">11:00 AM</option>
+                                <option value="12:00">12:00 PM</option>
+                                <option value="13:00">1:00 PM</option>
+                                <option value="14:00">2:00 PM</option>
+                                <option value="15:00">3:00 PM</option>
+                                <option value="16:00">4:00 PM</option>
+                                <option value="17:00">5:00 PM</option>
+                                <option value="18:00">6:00 PM</option>
+                                <option value="19:00">7:00 PM</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>To:</label>
+                            <select id="blockTimeTo">
+                                <option value="">End time...</option>
+                                <option value="10:00">10:00 AM</option>
+                                <option value="11:00">11:00 AM</option>
+                                <option value="12:00">12:00 PM</option>
+                                <option value="13:00">1:00 PM</option>
+                                <option value="14:00">2:00 PM</option>
+                                <option value="15:00">3:00 PM</option>
+                                <option value="16:00">4:00 PM</option>
+                                <option value="17:00">5:00 PM</option>
+                                <option value="18:00">6:00 PM</option>
+                                <option value="19:00">7:00 PM</option>
+                                <option value="20:00">8:00 PM</option>
+                            </select>
+                        </div>
                     </div>
-                    <button onclick="blockSpecificTime()">⏰ Block This Time</button>
+                    <p style="font-size:0.85rem;color:#888;margin-top:-0.5rem;margin-bottom:0.75rem;">💡 e.g. From 12:00 PM → To 3:00 PM blocks 12, 1, and 2 PM</p>
+                    <button onclick="blockSpecificTime()">⏰ Block Time Range</button>
                 </div>
 
                 <h3 style="margin: 1.5rem 0 1rem; color: #00796b;">Currently Blocked:</h3>
@@ -480,18 +500,29 @@
         
         window.blockSpecificTime = async function() {
             const date = document.getElementById('blockTimeDate').value;
-            const time = document.getElementById('blockTimeSlot').value;
-            if(!date || !time) return alert('Please select both date and time');
+            const fromTime = document.getElementById('blockTimeFrom').value;
+            const toTime = document.getElementById('blockTimeTo').value;
+            if (!date || !fromTime || !toTime) return alert('Please select a date, start time, and end time.');
+            if (fromTime >= toTime) return alert('Start time must be before end time.');
+            // Collect all hours from fromTime up to (but not including) toTime
+            const slots = [];
+            let current = parseInt(fromTime.split(':')[0]);
+            const end = parseInt(toTime.split(':')[0]);
+            while (current < end) {
+                slots.push(String(current).padStart(2,'0') + ':00');
+                current++;
+            }
             try {
-                await addDoc(collection(db, 'blocked-dates'), {
+                await Promise.all(slots.map(slot => addDoc(collection(db, 'blocked-dates'), {
                     date: date,
-                    time: time,
+                    time: slot,
                     blockedAt: new Date().toISOString()
-                });
+                })));
                 document.getElementById('blockTimeDate').value = '';
-                document.getElementById('blockTimeSlot').value = '';
+                document.getElementById('blockTimeFrom').value = '';
+                document.getElementById('blockTimeTo').value = '';
                 loadBlocked();
-                alert('✅ Time slot blocked!');
+                alert('✅ ' + slots.length + ' time slot(s) blocked!');
             } catch(e) {
                 alert('Error: '+e.message);
             }
