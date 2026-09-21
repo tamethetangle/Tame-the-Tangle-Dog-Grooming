@@ -842,7 +842,7 @@
             <div class="pricing-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
                 <div class="pricing-card">
                     <h3>XS Dogs</h3>
-                    <p style="font-size: 0.85rem; color: #999; margin: 0 0 0.5rem;">Under 10 lbs</p>
+                    <p style="font-size: 0.85rem; color: #999; margin: 0 0 0.5rem;">0–15 lbs</p>
                     <div class="price">$40+</div>
                     <p class="price-note">Starting price | 2 hour appointment</p>
                     <ul class="service-list">
@@ -856,7 +856,7 @@
                 </div>
                 <div class="pricing-card">
                     <h3>Small Dogs</h3>
-                    <p style="font-size: 0.85rem; color: #999; margin: 0 0 0.5rem;">10–30 lbs</p>
+                    <p style="font-size: 0.85rem; color: #999; margin: 0 0 0.5rem;">15–30 lbs</p>
                     <div class="price">$60+</div>
                     <p class="price-note">Starting price | 2 hour appointment</p>
                     <ul class="service-list">
@@ -884,8 +884,22 @@
                 </div>
                 <div class="pricing-card">
                     <h3>Large Dogs</h3>
-                    <p style="font-size: 0.85rem; color: #999; margin: 0 0 0.5rem;">50–80 lbs</p>
+                    <p style="font-size: 0.85rem; color: #999; margin: 0 0 0.5rem;">50–70 lbs</p>
                     <div class="price">$100+</div>
+                    <p class="price-note">Starting price | 3 hour appointment</p>
+                    <ul class="service-list">
+                        <li>Bath & Blow Dry</li>
+                        <li>Haircut & Styling</li>
+                        <li>Nail Trim & File</li>
+                        <li>Ear Cleaning</li>
+                        <li>Sanitary Trim</li>
+                    </ul>
+                    <p style="font-size: 0.85rem; color: #999; margin-top: 1rem;">+1 hour if matted/temperamental</p>
+                </div>
+                <div class="pricing-card">
+                    <h3>Extra Large Dogs</h3>
+                    <p style="font-size: 0.85rem; color: #999; margin: 0 0 0.5rem;">70+ lbs</p>
+                    <div class="price">$120+</div>
                     <p class="price-note">Starting price | 3 hour appointment</p>
                     <ul class="service-list">
                         <li>Bath & Blow Dry</li>
@@ -1075,10 +1089,11 @@
                     <label><span id="sizeLabel">Dog Size</span> *</label>
                     <select name="size" id="dogSize" required onchange="updateAppointmentDuration()">
                         <option value="">Select size</option>
-                        <option value="xs" data-hours="2">XS (Under 10 lbs) - $40+ (2 hour appointment)</option>
-                        <option value="small" data-hours="2">Small (10-30 lbs) - $60+ (2 hour appointment)</option>
+                        <option value="xs" data-hours="2">XS (0-15 lbs) - $40+ (2 hour appointment)</option>
+                        <option value="small" data-hours="2">Small (15-30 lbs) - $60+ (2 hour appointment)</option>
                         <option value="medium" data-hours="2">Medium (30-50 lbs) - $80+ (2 hour appointment)</option>
-                        <option value="large" data-hours="3">Large (50-80 lbs) - $100+ (3 hour appointment)</option>
+                        <option value="large" data-hours="3">Large (50-70 lbs) - $100+ (3 hour appointment)</option>
+                        <option value="xlarge" data-hours="3">Extra Large (70+ lbs) - $120+ (3 hour appointment)</option>
                     </select>
                 </div>
 

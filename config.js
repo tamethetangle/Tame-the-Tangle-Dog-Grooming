@@ -40,12 +40,16 @@ const CONFIG = {
     // Pricing
     pricing: {
         depositAmount: 30, // Non-refundable deposit (part of total, not added)
-        small: 40,
-        medium: 60,
-        large: 80,
+        // Starting prices by size (keys match the <option value> in index.html)
+        // xs: 0-15 lbs | small: 15-30 lbs | medium: 30-50 lbs | large: 50-70 lbs | xlarge: 70+ lbs
+        xs: 40,
+        small: 60,
+        medium: 80,
+        large: 100,
+        xlarge: 120, // TODO: confirm XL starting price
         addons: {
-            medicated: 10,
-            conditioning: 10,
+            medicated: 5,
+            conditioning: 5,
             flea: 10
         }
     }
@@ -237,7 +241,7 @@ async function saveBookingToFirebase(bookingData) {
                         to_name: 'Tame the Tangle',
                         owner_name: cleanData.ownerName || 'Unknown',
                         email: cleanData.email || 'Unknown',
-                        dog_name: cleanData.dogName || cleanData.petName || 'Unknown',
+                        dog_name: cleanData.dogName || cleanData.dogName || 'Unknown',
                         appointment_date: cleanData.date || 'Unknown',
                         appointment_time: cleanData.time || 'Unknown',
                         duration: cleanData.duration || 'Unknown',
@@ -456,8 +460,8 @@ async function handleBooking(event) {
             phone: formData.get('phone'),
             email: formData.get('email'),
             petType: formData.get('petType'),
-            petName: formData.get('petName'),
-            dogName: formData.get('petName'), // Keep for backwards compatibility
+            dogName: formData.get('dogName'),
+            dogName: formData.get('dogName'), // Keep for backwards compatibility
             breed: formData.get('breed') || 'Not specified',
             size: formData.get('size'),
             serviceLocation: formData.get('serviceLocation'),
@@ -474,7 +478,7 @@ async function handleBooking(event) {
         });
         
         // Calculate costs
-        let duration = (data.size === 'large') ? 3 : 2;
+        let duration = (data.size === 'large' || data.size === 'xlarge') ? 3 : 2;
         if (data.extraTime === 'yes') duration += 1;
         data.duration = duration;
         
@@ -540,7 +544,7 @@ Thank you, ${data.ownerName}!
 Card: ${data.cardBrand} ending in ${data.cardLast4}
 
 Appointment Details:
-• ${petTypeText}: ${data.petName} ${data.breed ? '(' + data.breed + ')' : ''}
+• ${petTypeText}: ${data.dogName} ${data.breed ? '(' + data.breed + ')' : ''}
 • Location: ${locationText}
 • Date: ${data.date}
 • Time: ${data.time}
@@ -555,7 +559,7 @@ Pricing (Starting Estimate):
 
 📧 Confirmation email sent to: ${data.email}
 
-We look forward to pampering ${data.petName}!`);
+We look forward to pampering ${data.dogName}!`);
         
         event.target.reset();
         
@@ -748,6 +752,7 @@ async function loadBookedDates() {
         
         snapshot.forEach((doc) => {
             const booking = doc.data();
+            if (booking.status === 'cancelled') return; // cancelled bookings free up the day
             const date = booking.date;
             dateCount[date] = (dateCount[date] || 0) + 1;
             

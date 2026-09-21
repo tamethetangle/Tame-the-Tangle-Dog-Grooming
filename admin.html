@@ -190,6 +190,34 @@
         .badge { display: inline-block; background: #7c3aed; color: white; font-size: 0.75rem; padding: 2px 8px; border-radius: 20px; margin-left: 0.5rem; vertical-align: middle; }
         .purple-btn { background: #7c3aed; }
         .purple-btn:hover { background: #5b21b6; }
+
+        /* ---- Cancel / reschedule ---- */
+        .booking-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.9rem; }
+        .action-btn { width: auto; margin-top: 0; padding: 0.5rem 1rem; font-size: 0.9rem; border-radius: 8px; background: white; }
+        .action-btn.reschedule { color: #00796b; border: 2px solid #00796b; }
+        .action-btn.reschedule:hover { background: #00796b; color: white; }
+        .action-btn.cancel { color: #c62828; border: 2px solid #c62828; }
+        .action-btn.cancel:hover { background: #c62828; color: white; }
+        .status-tag { display: inline-block; font-size: 0.75rem; font-weight: bold; padding: 2px 10px; border-radius: 20px; margin-left: 0.5rem; vertical-align: middle; }
+        .status-tag.cancelled { background: #ffebee; color: #c62828; }
+        .status-tag.rescheduled { background: #e3f2fd; color: #1565c0; }
+        .booking-item.is-cancelled { border-left-color: #c62828; background: #fff7f7; }
+        .booking-item.is-cancelled .booking-date { color: #999; }
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; padding: 1rem; z-index: 1000; }
+        .modal-overlay.open { display: flex; }
+        .modal-card { background: white; border-radius: 16px; padding: 2rem; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; box-shadow: 0 12px 48px rgba(0,0,0,0.3); }
+        .modal-card h3 { color: #00796b; margin-bottom: 0.25rem; font-size: 1.4rem; }
+        .modal-summary { background: #f8f9fa; border-left: 5px solid #00796b; border-radius: 10px; padding: 0.85rem 1rem; margin: 1rem 0; color: #555; line-height: 1.6; }
+        .modal-actions { display: flex; gap: 0.75rem; margin-top: 1.25rem; }
+        .modal-actions button { margin-top: 0; }
+        .btn-secondary { background: #666; }
+        .btn-secondary:hover { background: #444; }
+        .btn-danger { background: #c62828; }
+        .btn-danger:hover { background: #b71c1c; }
+        .btn-danger:disabled, .modal-actions button:disabled { opacity: 0.6; cursor: wait; }
+        .avail-note { font-size: 0.9rem; margin-top: 0.5rem; color: #666; min-height: 1.2em; }
+        .avail-note.warn { color: #8a5a00; background: #fff8e1; padding: 0.6rem 0.75rem; border-radius: 8px; border-left: 4px solid #ffc107; }
+        .action-btn:focus-visible, .modal-card :focus-visible { outline: 3px solid #a78bfa; outline-offset: 2px; }
     </style>
 </head>
 <body>
@@ -248,6 +276,10 @@
                         <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
                             <input type="checkbox" id="showUpcoming" onchange="searchBookings()" checked>
                             <span>Show Upcoming</span>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                            <input type="checkbox" id="showCancelled" onchange="searchBookings()" checked>
+                            <span>Show Cancelled</span>
                         </label>
                     </div>
                 </div>
@@ -357,11 +389,11 @@
                         <div class="form-row">
                             <div class="form-group"><label>Size</label>
                                 <select id="mb_size">
-                                    <option value="xs">XS (under 10 lbs)</option>
-                                    <option value="small">Small (10-30 lbs)</option>
+                                    <option value="xs">XS (0-15 lbs)</option>
+                                    <option value="small">Small (15-30 lbs)</option>
                                     <option value="medium" selected>Medium (30-50 lbs)</option>
-                                    <option value="large">Large (50-80 lbs)</option>
-                                    <option value="xlarge">XL (80+ lbs)</option>
+                                    <option value="large">Large (50-70 lbs)</option>
+                                    <option value="xlarge">Extra Large (70+ lbs)</option>
                                 </select>
                             </div>
                             <div class="form-group"><label>First Time?</label>
@@ -400,9 +432,53 @@
         </div><!-- end tab-clients -->
 
     </div>
+    <!-- CANCEL APPOINTMENT MODAL -->
+    <div class="modal-overlay" id="cancelModal" role="dialog" aria-modal="true" aria-labelledby="cancelTitle" onclick="if(event.target===this) closeModals()">
+        <div class="modal-card">
+            <h3 id="cancelTitle">Cancel this appointment?</h3>
+            <div class="modal-summary" id="cancelSummary"></div>
+            <div class="form-group">
+                <label for="cancelReason">Reason (optional)</label>
+                <input type="text" id="cancelReason" placeholder="e.g. Client called to cancel">
+            </div>
+            <div class="info-box" style="margin-bottom:0;">
+                The time slot opens back up on the booking calendar right away. Any deposit already paid is not refunded from this page. If you decide to refund it, do that in Stripe.
+            </div>
+            <div class="modal-actions">
+                <button class="btn-secondary" onclick="closeModals()">Keep appointment</button>
+                <button class="btn-danger" id="cancelConfirmBtn" onclick="confirmCancel()">Cancel appointment</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- RESCHEDULE APPOINTMENT MODAL -->
+    <div class="modal-overlay" id="rescheduleModal" role="dialog" aria-modal="true" aria-labelledby="rescheduleTitle" onclick="if(event.target===this) closeModals()">
+        <div class="modal-card">
+            <h3 id="rescheduleTitle">Reschedule appointment</h3>
+            <div class="modal-summary" id="rescheduleSummary"></div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="rsDate">New date</label>
+                    <input type="date" id="rsDate" onchange="updateRescheduleTimes()">
+                </div>
+                <div class="form-group">
+                    <label for="rsTime">New time</label>
+                    <select id="rsTime" onchange="updateRescheduleNote()">
+                        <option value="">Pick a date first</option>
+                    </select>
+                </div>
+            </div>
+            <div class="avail-note" id="rsNote" aria-live="polite"></div>
+            <div class="modal-actions">
+                <button class="btn-secondary" onclick="closeModals()">Close</button>
+                <button id="rsSaveBtn" onclick="confirmReschedule()">Save new time</button>
+            </div>
+        </div>
+    </div>
+
     <script type="module">
         import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
-        import { getFirestore, collection, getDocs, addDoc, deleteDoc, doc, query, orderBy, where } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+        import { getFirestore, collection, getDocs, getDoc, addDoc, deleteDoc, updateDoc, writeBatch, doc, query, orderBy, where } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
         const app = initializeApp({
             apiKey: "AIzaSyDKEm1AnfJn7ovvDLvVMl9shmSLL-PUUAo",
             authDomain: "tame-the-tangle-booking.firebaseapp.com",
@@ -424,21 +500,26 @@
                 const bookings = [];
                 const todayDate = new Date();
                 todayDate.setHours(0,0,0,0);
+                let activeTotal = 0;
                 snap.forEach(d => {
                     const b = {id: d.id, ...d.data()};
+                    if (isCancelled(b)) return; // cancelled bookings don't count or show as upcoming
+                    activeTotal++;
                     if(new Date(b.date+'T00:00:00') >= todayDate) bookings.push(b);
                 });
-                document.getElementById('totalBookings').textContent = snap.size;
+                document.getElementById('totalBookings').textContent = activeTotal;
                 document.getElementById('upcomingBookings').textContent = bookings.length;
                 document.getElementById('bookingsList').innerHTML = bookings.length ? bookings.map(b=>`
                     <div class="booking-item">
-                        <div class="booking-date">📅 ${formatDate(b.date)} at ${formatTime(b.time)}</div>
+                        <div class="booking-date">📅 ${formatDate(b.date)} at ${formatTime(b.time)} ${statusTag(b)}</div>
                         <div class="booking-details">
                             <strong>${b.ownerName}</strong> - ${b.dogName} (${b.breed})<br>
                             📱 ${b.phone} | 📧 ${b.email}<br>
                             💰 $${b.estimatedCost} (Deposit: $${b.depositAmount})
                             ${b.notes ? '<br>📝 '+b.notes : ''}
+                            ${statusNote(b)}
                         </div>
+                        ${bookingActions(b)}
                     </div>
                 `).join('') : '<p style="text-align:center;color:#999;padding:2rem;">No upcoming bookings</p>';
             } catch(e) {
@@ -545,6 +626,7 @@
         }
         
         function formatTime(timeString) {
+            if (!timeString) return 'TBD'; // manual bookings can be saved without a time
             const [h,m] = timeString.split(':');
             const hour = parseInt(h);
             return `${hour%12||12}:${m} ${hour<12?'AM':'PM'}`;
@@ -576,8 +658,10 @@
                 const searchMonth = document.getElementById('searchMonth').value; // Format: YYYY-MM
                 const showPast = document.getElementById('showPast').checked;
                 const showUpcoming = document.getElementById('showUpcoming').checked;
+                const showCancelled = document.getElementById('showCancelled').checked;
+                searchActive = true;
                 
-                console.log('Search params:', {searchQuery, searchMonth, showPast, showUpcoming});
+                console.log('Search params:', {searchQuery, searchMonth, showPast, showUpcoming, showCancelled});
                 
                 if (allBookingsCache.length === 0) {
                     console.log('Cache empty, loading all bookings...');
@@ -597,6 +681,7 @@
                     
                     if (!showPast && isPast) return false;
                     if (!showUpcoming && isUpcoming) return false;
+                    if (!showCancelled && isCancelled(b)) return false;
                     
                     // Month filter
                     if (searchMonth) {
@@ -642,23 +727,28 @@
             resultsDiv.innerHTML = results.map(b => {
                 const bookingDate = new Date(b.date + 'T00:00:00');
                 const isPast = bookingDate < today;
+                const cancelled = isCancelled(b);
                 const bgColor = isPast ? '#f5f5f5' : '#ffffff';
                 const borderColor = isPast ? '#ccc' : '#00796b';
+                const styleAttr = cancelled ? '' : `background: ${bgColor}; border-left-color: ${borderColor}; opacity: ${isPast ? '0.7' : '1'};`;
                 
                 return `
-                    <div class="booking-item" style="background: ${bgColor}; border-left-color: ${borderColor}; opacity: ${isPast ? '0.7' : '1'};">
+                    <div class="booking-item ${cancelled ? 'is-cancelled' : ''}" style="${styleAttr}">
                         <div class="booking-date">
                             ${isPast ? '📂' : '📅'} ${formatDate(b.date)} at ${formatTime(b.time)}
                             ${isPast ? '<span style="color:#999;font-size:0.9rem;margin-left:0.5rem;">(Past)</span>' : ''}
+                            ${statusTag(b)}
                         </div>
                         <div class="booking-details">
                             <strong>${b.ownerName}</strong> - ${b.dogName} (${b.breed})<br>
                             📱 ${b.phone} | 📧 ${b.email}<br>
-                            🐕 Size: ${b.size.charAt(0).toUpperCase() + b.size.slice(1)} | 
+                            🐕 Size: ${sizeLabel(b.size)} | 
                             💰 $${b.estimatedCost} (Deposit: $${b.depositAmount})
                             ${b.notes ? '<br>📝 ' + b.notes : ''}
                             ${b.isMatted ? '<br>⚠️ Matted fur noted' : ''}
+                            ${statusNote(b)}
                         </div>
+                        ${isPast ? '' : bookingActions(b)}
                     </div>
                 `;
             }).join('');
@@ -669,8 +759,10 @@
             document.getElementById('searchMonth').value = '';
             document.getElementById('showPast').checked = true;
             document.getElementById('showUpcoming').checked = true;
+            document.getElementById('showCancelled').checked = true;
             document.getElementById('searchResults').innerHTML = '<p style="text-align:center;color:#999;padding:2rem;">Enter search term or select a month to find bookings</p>';
             document.getElementById('searchStats').style.display = 'none';
+            searchActive = false;
         }
         
         // Make search functions globally accessible
@@ -759,7 +851,7 @@
             }
             el.innerHTML = clients.map((c, i) => `
                 <div class="client-card" onclick="toggleClient(${i})">
-                    <div class="client-name">🐾 ${c.ownerName || 'Unknown'} <span class="badge">${c.bookings.length} booking${c.bookings.length !== 1 ? 's' : ''}</span></div>
+                    <div class="client-name">🐾 ${c.ownerName || 'Unknown'} <span class="badge">${c.bookings.filter(b => !isCancelled(b)).length} booking${c.bookings.filter(b => !isCancelled(b)).length !== 1 ? 's' : ''}</span></div>
                     <div class="client-meta">🐕 ${c.dogName || '?'} (${c.breed || 'Unknown breed'}) &nbsp;|&nbsp; 📱 ${c.phone || 'N/A'} &nbsp;|&nbsp; 📧 ${c.email || 'N/A'}</div>
                     <div id="client-detail-${i}" style="display:none;margin-top:1rem;border-top:1px solid #ddd;padding-top:1rem;">
                         <strong>Booking History:</strong>
@@ -767,6 +859,7 @@
                             <div style="background:white;border-radius:8px;padding:0.75rem;margin-top:0.5rem;border-left:3px solid #7c3aed;font-size:0.9rem;">
                                 📅 ${formatDate(b.date)} at ${b.time ? formatTime(b.time) : 'TBD'}
                                 &nbsp;|&nbsp; 💰 $${b.estimatedCost || '?'} (Deposit: $${b.depositAmount || '?'})
+                                ${isCancelled(b) ? '&nbsp;|&nbsp; ❌ Cancelled' : ''}
                                 ${b.notes ? '<br>📝 ' + b.notes : ''}
                                 ${b.addons && b.addons.length ? '<br>✨ Add-ons: ' + b.addons.join(', ') : ''}
                             </div>
@@ -822,6 +915,298 @@
                 loadAllBookings();
             } catch(e) {
                 alert('Error: ' + e.message);
+            }
+        };
+
+        // ============================================
+        // CANCEL & RESCHEDULE APPOINTMENTS
+        // ============================================
+        const MAX_BOOKINGS_PER_DAY = 3; // keep in sync with config.js on the public site
+        const START_TIMES = ['09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00'];
+        const SIZE_HOURS  = { xs: 2, small: 2, medium: 2, large: 3, xlarge: 3 };
+        const SIZE_LABELS = { xs: 'XS', small: 'Small', medium: 'Medium', large: 'Large', xlarge: 'Extra Large' };
+
+        let searchActive = false;   // true once the search panel is showing results
+        let activeBooking = null;   // booking currently open in a modal
+        let rsState = { conflicts: {}, sunday: false, wholeDay: false, othersCount: 0 };
+
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const isCancelled = b => b.status === 'cancelled';
+        const sizeLabel = size => SIZE_LABELS[size] || (size ? size.charAt(0).toUpperCase() + size.slice(1) : 'Not specified');
+        // Manual bookings don't store a duration, so fall back to the size default
+        const bookingHours = b => Number(b.duration) || SIZE_HOURS[b.size] || 2;
+        const toMinutes = t => { const [h, m] = t.split(':').map(Number); return h * 60 + (m || 0); };
+        const minutesToTime = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+
+        function bookingActions(b) {
+            if (isCancelled(b)) return '';
+            return `<div class="booking-actions">
+                <button class="action-btn reschedule" onclick="openReschedule('${b.id}')">🔁 Reschedule</button>
+                <button class="action-btn cancel" onclick="openCancel('${b.id}')">✖ Cancel</button>
+            </div>`;
+        }
+
+        function statusTag(b) {
+            if (isCancelled(b)) return '<span class="status-tag cancelled">Cancelled</span>';
+            if (b.previousDate) return '<span class="status-tag rescheduled">Rescheduled</span>';
+            return '';
+        }
+
+        function statusNote(b) {
+            if (isCancelled(b)) {
+                const when = b.cancelledAt ? ' on ' + new Date(b.cancelledAt).toLocaleDateString('en-US', {month:'short', day:'numeric'}) : '';
+                return `<br>❌ Cancelled${when}${b.cancelReason ? ' — ' + esc(b.cancelReason) : ''}`;
+            }
+            if (b.previousDate) {
+                return `<br>🔁 Moved from ${formatDate(b.previousDate)}${b.previousTime ? ' at ' + formatTime(b.previousTime) : ''}`;
+            }
+            return '';
+        }
+
+        async function fetchBooking(id) {
+            const snap = await getDoc(doc(db, 'bookings', id));
+            return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+        }
+
+        async function refreshAll() {
+            await Promise.all([loadBookings(), loadBlocked(), loadAllBookings()]);
+            if (searchActive) searchBookings();
+        }
+
+        window.closeModals = function() {
+            document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('open'));
+            activeBooking = null;
+        };
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') window.closeModals(); });
+
+        function bookingSummary(b) {
+            return `<strong>${esc(b.dogName || 'Pet')}</strong> (${esc(b.ownerName || 'Unknown owner')})<br>` +
+                   `📅 ${formatDate(b.date)} at ${formatTime(b.time)}<br>` +
+                   `⏱ ${bookingHours(b)} hour appointment`;
+        }
+
+        // Load a booking for a modal; returns null (and refreshes the lists) if it can't be changed
+        async function loadBookingForModal(id) {
+            let b;
+            try {
+                b = await fetchBooking(id);
+            } catch (e) {
+                alert('Could not load that booking: ' + e.message);
+                return null;
+            }
+            if (!b) {
+                alert('That booking no longer exists. Refreshing the list.');
+                refreshAll();
+                return null;
+            }
+            if (isCancelled(b)) {
+                alert('That booking is already cancelled. Refreshing the list.');
+                refreshAll();
+                return null;
+            }
+            return b;
+        }
+
+        // ---------- CANCEL ----------
+        window.openCancel = async function(id) {
+            const b = await loadBookingForModal(id);
+            if (!b) return;
+            activeBooking = b;
+            document.getElementById('cancelSummary').innerHTML = bookingSummary(b);
+            document.getElementById('cancelReason').value = '';
+            document.getElementById('cancelModal').classList.add('open');
+            document.getElementById('cancelReason').focus();
+        };
+
+        window.confirmCancel = async function() {
+            const b = activeBooking;
+            if (!b) return;
+            const btn = document.getElementById('cancelConfirmBtn');
+            btn.disabled = true;
+            btn.textContent = 'Cancelling...';
+            try {
+                // Slots that were auto-blocked for this booking on the public calendar
+                const blocks = await getDocs(query(collection(db, 'blocked-dates'), where('bookingId', '==', b.id)));
+                const batch = writeBatch(db);
+                batch.update(doc(db, 'bookings', b.id), {
+                    status: 'cancelled',
+                    cancelledAt: new Date().toISOString(),
+                    cancelReason: document.getElementById('cancelReason').value.trim()
+                });
+                blocks.forEach(d => batch.delete(d.ref));
+                await batch.commit();
+                window.closeModals();
+                await refreshAll();
+                alert('✅ Appointment cancelled and the time slot is open again.');
+            } catch (e) {
+                console.error(e);
+                alert('Could not cancel the appointment: ' + e.message + '\n\nNothing was changed.');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Cancel appointment';
+            }
+        };
+
+        // ---------- RESCHEDULE ----------
+        window.openReschedule = async function(id) {
+            const b = await loadBookingForModal(id);
+            if (!b) return;
+            activeBooking = b;
+            const dateInput = document.getElementById('rsDate');
+            dateInput.min = new Date().toISOString().split('T')[0];
+            dateInput.value = (b.date && b.date >= dateInput.min) ? b.date : '';
+            document.getElementById('rescheduleSummary').innerHTML = '<strong>Current appointment</strong><br>' + bookingSummary(b);
+            document.getElementById('rsNote').textContent = '';
+            document.getElementById('rsNote').className = 'avail-note';
+            document.getElementById('rescheduleModal').classList.add('open');
+            await window.updateRescheduleTimes();
+            dateInput.focus();
+        };
+
+        // Rebuild the time dropdown for the chosen date, flagging times that clash with
+        // blocked times or other appointments (this booking's own time is ignored)
+        window.updateRescheduleTimes = async function() {
+            const b = activeBooking;
+            const dateInput = document.getElementById('rsDate');
+            const timeSelect = document.getElementById('rsTime');
+            const date = dateInput.value;
+            if (!b) return;
+            rsState = { conflicts: {}, sunday: false, wholeDay: false, othersCount: 0 };
+            if (!date) {
+                timeSelect.innerHTML = '<option value="">Pick a date first</option>';
+                window.updateRescheduleNote();
+                return;
+            }
+            timeSelect.innerHTML = '<option value="">Checking availability...</option>';
+            try {
+                const [blockSnap, bookSnap] = await Promise.all([
+                    getDocs(query(collection(db, 'blocked-dates'), where('date', '==', date))),
+                    getDocs(query(collection(db, 'bookings'), where('date', '==', date)))
+                ]);
+                if (dateInput.value !== date) return; // date changed while loading
+
+                const busy = [];
+                let wholeDay = false;
+                blockSnap.forEach(d => {
+                    const x = d.data();
+                    if (!x.time) wholeDay = true;
+                    // Blocks linked to a booking are covered by that booking below;
+                    // manual blocks from this page are one hour each
+                    else if (!x.bookingId) busy.push({ start: toMinutes(x.time), end: toMinutes(x.time) + 60, label: 'a time you blocked' });
+                });
+                let othersCount = 0;
+                bookSnap.forEach(d => {
+                    const x = d.data();
+                    if (d.id === b.id || isCancelled(x)) return;
+                    othersCount++;
+                    if (x.time) {
+                        const start = toMinutes(x.time);
+                        busy.push({ start, end: start + bookingHours(x) * 60, label: (x.dogName || 'another') + "'s appointment" });
+                    }
+                });
+
+                const need = bookingHours(b) * 60;
+                const sunday = new Date(date + 'T00:00:00').getDay() === 0;
+                const conflicts = {};
+                const options = START_TIMES.map(t => {
+                    const s = toMinutes(t);
+                    const hit = busy.find(x => s < x.end && s + need > x.start);
+                    if (wholeDay) conflicts[t] = 'the whole day is blocked';
+                    else if (hit) conflicts[t] = 'overlaps ' + hit.label;
+                    return `<option value="${t}">${formatTime(t)}${conflicts[t] ? ' — ⚠ ' + esc(conflicts[t]) : ''}</option>`;
+                });
+                rsState = { conflicts, sunday, wholeDay, othersCount };
+                timeSelect.innerHTML = '<option value="">Select a time</option>' + options.join('');
+            } catch (e) {
+                console.error(e);
+                timeSelect.innerHTML = '<option value="">Could not check availability</option>';
+            }
+            window.updateRescheduleNote();
+        };
+
+        function rescheduleIssues(time) {
+            const issues = [];
+            if (rsState.sunday) issues.push("You're normally closed on Sundays.");
+            if (rsState.othersCount >= MAX_BOOKINGS_PER_DAY) {
+                issues.push(`This day already has ${rsState.othersCount} other bookings (the online limit is ${MAX_BOOKINGS_PER_DAY} per day).`);
+            }
+            if (time && rsState.conflicts[time]) {
+                issues.push(`${formatTime(time)} ${rsState.conflicts[time]}.`);
+            }
+            return issues;
+        }
+
+        window.updateRescheduleNote = function() {
+            const note = document.getElementById('rsNote');
+            const time = document.getElementById('rsTime').value;
+            const issues = rescheduleIssues(time);
+            if (issues.length) {
+                note.className = 'avail-note warn';
+                note.innerHTML = '⚠ ' + issues.map(esc).join('<br>⚠ ') + '<br>You can still save it. You will be asked to confirm.';
+            } else if (time && activeBooking) {
+                const hours = bookingHours(activeBooking);
+                note.className = 'avail-note';
+                note.textContent = `Runs ${formatTime(time)} to ${formatTime(minutesToTime(toMinutes(time) + hours * 60))} (${hours} hours).`;
+            } else {
+                note.className = 'avail-note';
+                note.textContent = '';
+            }
+        };
+
+        window.confirmReschedule = async function() {
+            const b = activeBooking;
+            if (!b) return;
+            const date = document.getElementById('rsDate').value;
+            const time = document.getElementById('rsTime').value;
+            if (!date || !time) return alert('Pick a new date and a new time.');
+            if (date === b.date && time === b.time) return alert('That is already the appointment time. Pick a different date or time.');
+
+            const issues = rescheduleIssues(time);
+            if (issues.length && !confirm('Heads up:\n\n• ' + issues.join('\n• ') + '\n\nReschedule anyway?')) return;
+
+            const btn = document.getElementById('rsSaveBtn');
+            btn.disabled = true;
+            btn.textContent = 'Saving...';
+            try {
+                const hours = bookingHours(b);
+                const oldBlocks = await getDocs(query(collection(db, 'blocked-dates'), where('bookingId', '==', b.id)));
+                const batch = writeBatch(db);
+
+                batch.update(doc(db, 'bookings', b.id), {
+                    date,
+                    time,
+                    duration: hours,
+                    previousDate: b.date || '',
+                    previousTime: b.time || '',
+                    rescheduledAt: new Date().toISOString()
+                });
+
+                // Free the old slots, then block the new ones (30-minute slots, same format as online bookings).
+                // Phone/manual bookings that never blocked time on the calendar stay that way.
+                oldBlocks.forEach(d => batch.delete(d.ref));
+                if (!b.manualEntry || oldBlocks.size > 0) {
+                    const start = toMinutes(time);
+                    for (let i = 0; i < hours * 2; i++) {
+                        batch.set(doc(collection(db, 'blocked-dates')), {
+                            date,
+                            time: minutesToTime(start + i * 30),
+                            bookingId: b.id,
+                            blockedAt: new Date().toISOString(),
+                            autoBlocked: true
+                        });
+                    }
+                }
+
+                await batch.commit();
+                window.closeModals();
+                await refreshAll();
+                alert(`✅ Rescheduled to ${formatDate(date)} at ${formatTime(time)}.`);
+            } catch (e) {
+                console.error(e);
+                alert('Could not reschedule the appointment: ' + e.message + '\n\nNothing was changed.');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Save new time';
             }
         };
 
